@@ -87,7 +87,7 @@ bundle deliberately does not assume any Railway manifest/IaC support.
 
 Poll snapshots at **350ms**. No browser `Mission` executes in the live path.
 Snapshot shape satisfies the unmodified `src/engine/types.ts`; added fields:
-`error: string|null`, `runtime:{mode:"distributed",agent:"scripted",
+`error: string|null`, `runtime:{mode:"distributed",agent:"scripted"|"llm",model,llm,thinking,
 company:"synthetic",error,verifierPid}`. Treat snapshots as read-only.
 The UI should display `error` / `runtime.error` prominently, keep the live
 label off when health or mission verifier is down, and never silently fall back

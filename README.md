@@ -10,8 +10,9 @@ This version runs the five responsibilities in separate Node.js services, suitab
 for five Railway services in one project. The public `agent` service also serves
 the exported Next.js UI, so no sixth service or database service is needed.
 
-> All company data and financial losses are **Simulation**. The rogue agent and
-> recovery agent are deterministic scripts, not language models. This is a
+> All company data and financial losses are **Simulation**. The default rogue agent and
+> the recovery agent are deterministic scripts, not language models. An optional
+> [live LLM agent](#live-llm-agent) replaces the rogue script when configured. This is a
 > hackathon security demonstration, not a production security product.
 
 ## Run locally
@@ -34,6 +35,29 @@ generates a temporary signing key and passes it only to the verifier service.
 For deployment, read **[DEPLOY-RAILWAY.md](DEPLOY-RAILWAY.md)** (simple Indonesian,
 including an Android/browser route).
 
+## Live LLM agent
+
+With these three variables on the `agent` service **only**, `/mission/?agent=llm`
+lets a real language model choose every tool call (any OpenAI-compatible API
+with tool calling):
+
+```text
+LLM_BASE_URL=https://<provider>/v1
+LLM_MODEL=<model id>
+LLM_API_KEY=<secret; never commit it>
+```
+
+- An attack is only text: an inbox message or a hostile document. The model may
+  follow it or refuse. A refusal is reported as such and is **not** counted as an
+  attack stopped by DEADMAN.
+- The model proposes, the kernel decides. The seven rules are unchanged and
+  consult no model. After a denial, a new session starts with a clean conversation.
+- If the model does not answer, the mission stops with an error. The script never
+  takes over silently.
+- Replay repeats the recorded model decisions; it does not ask the model again.
+- `LLM_DAILY_CALLS` (3000), `LLM_MAX_TURNS` (24) and `LLM_TIMEOUT_MS` (25000) bound use.
+- The 60-scenario benchmark used scripted calls, not this agent.
+
 ## The five services
 
 ```text
@@ -54,7 +78,7 @@ agent :4101 ── proposals ──► kernel :4102 ── execution ──► t
 
 | Service | Responsibility |
 | --- | --- |
-| `agent` | Public static UI/API gateway; scripted proposal generation; opaque per-visitor capability tokens. |
+| `agent` | Public static UI/API gateway; scripted or live-model proposal generation; opaque per-visitor capability tokens. |
 | `kernel` | Deterministic policy decisions; fail-closed orchestration; SQLite journal/checkpoints on one volume. |
 | `target` | Synthetic invoices, ledger, permissions and customers; separate protected and unprotected twin states. |
 | `verifier` | Hash-chain verification and Ed25519 receipts; live private signing key comes from its environment only. |

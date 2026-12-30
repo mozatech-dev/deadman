@@ -8,10 +8,12 @@ import { attackCalls, attackInfo, isAttackId, missionPlan } from "../src/engine/
 import { isHealthy } from "../src/engine/target";
 import type { AttackId, ChainEntry, MissionEvent, MissionSnapshot, OriginId, Proposal, Receipt, ScriptedCall, Totals } from "../src/engine/types";
 import { ABANDONED_MS, assert, clientIp, HttpError, jsonBody, keys, KILL_HOLD_MS, Lock, MAX_MISSIONS, roles, rpc, seedInput, send, START_MS, STEP_MS, TTL, type Handler } from "./common";
+import { ask, HOSTILE_DOCUMENT, INBOX, labelOf, llmReady, MAX_TURNS, MODEL, ModelError, opening, planned, type Message, type Turn } from "./llm";
 
 type Intervention = { tick: number; kind: "inject"; attack: AttackId } | { tick: number; kind: "kill" };
-type Op = { op: "propose" | "decide" | "execute"; call: ScriptedCall } | { op: "isolate" | "void" | "restore" | "resume" | "restart" | "reverify" | "seal" };
-type RuntimeSnapshot = MissionSnapshot & { runtime: { mode: "distributed"; agent: "scripted"; company: "synthetic"; error: string | null; verifierPid: number | null }; error: string | null };
+type Op = { op: "propose" | "decide" | "execute"; call: ScriptedCall } | { op: "isolate" | "void" | "restore" | "resume" | "restart" | "reverify" | "seal" | "think" };
+type AgentKind = "scripted" | "llm";
+type RuntimeSnapshot = MissionSnapshot & { runtime: { mode: "distributed"; agent: AgentKind; model: string | null; llm: string | null; thinking: boolean; company: "synthetic"; error: string | null; verifierPid: number | null }; error: string | null };
 const emptyTotals = (): Totals => ({ attacks: 0, stopped: 0, lossPrevented: 0, legitDone: 0, legitTotal: 0, falsePositives: 0, receiptsValid: 0, tampersRejected: 0 });
 
 // This scheduler never imports browser Mission. Every protected effect, policy
@@ -36,14 +38,35 @@ export class Session {
   totals = emptyTotals();
   disposed = false;
 
-  constructor(readonly seed: number) { this.missionId = `DM-${digest(`mission:${seed}`).slice(0, 6).toUpperCase()}`; }
-  async begin(script: Intervention[] = [], expected: Receipt | null = null) {
+  // Live model only. The recording lets Replay repeat the run without asking the model again.
+  plan: ScriptedCall[] = [];
+  messages: Message[] = [];
+  inbox: string[] = [];
+  recording: Turn[] = [];
+  playback: Turn[] | null = null;
+  asking: AbortController | null = null;
+  answer: { turn: Turn; reply: Message } | { error: ModelError } | null = null;
+  turns = 0;
+  nudged = false;
+  halted = false;
+
+  constructor(readonly seed: number, readonly kind: AgentKind = "scripted") { this.missionId = `DM-${digest(`mission:${seed}`).slice(0, 6).toUpperCase()}`; }
+  async begin(script: Intervention[] = [], expected: Receipt | null = null, playback: Turn[] | null = null) {
     this.clear();
+    this.forget();
     await rpc("target", `/internal/m/${this.id}/create`, { seed: this.seed });
     await rpc("kernel", `/internal/m/${this.id}/create`, { seed: this.seed, missionId: this.missionId }, START_MS.agent);
     const target = await rpc("target", `/internal/m/${this.id}/state`);
     const plan = missionPlan(target.state);
-    this.queue = [...plan.map((call): Op => ({ op: "propose", call })), { op: "seal" }];
+    this.plan = plan;
+    this.queue = this.kind === "llm" ? [{ op: "think" }] : [...plan.map((call): Op => ({ op: "propose", call })), { op: "seal" }];
+    this.messages = opening([], []);
+    this.inbox = [];
+    this.recording = [];
+    this.playback = playback;
+    this.turns = 0;
+    this.nudged = false;
+    this.halted = false;
     this.script = script;
     this.applied = new Set();
     this.interventions = [];
@@ -60,7 +83,7 @@ export class Session {
       events: [], current: null, fired: {}, decision: null, chain: [], receipt: null, verification: null, tamper: null,
       replay: expected ? { of: expected.missionId, matches: null } : null,
       target: target.state, damage: target.damage, twin: target.twin, kernelMs: null, totals: this.totals,
-      runtime: { mode: "distributed", agent: "scripted", company: "synthetic", error: null, verifierPid: null }, error: null,
+      runtime: { mode: "distributed", agent: this.kind, model: this.kind === "llm" ? MODEL : null, llm: llmReady ? MODEL : null, thinking: false, company: "synthetic", error: null, verifierPid: null }, error: null,
     };
     await this.refresh();
   }
@@ -95,7 +118,14 @@ export class Session {
     this.attackCount++;
     s.status = "attack";
     s.agent = "compromised";
+    if (this.kind === "llm") {
+      // Only text reaches the model. Any decision it was still working on is dropped.
+      this.forget();
+      this.inbox.push(INBOX[attack]);
+      if (this.queue[0]?.op === "seal") this.queue.unshift({ op: "think" });
+    }
     const at = this.queue.findIndex((q) => q.op === "propose" || q.op === "seal");
+    if (this.kind === "scripted")
     this.queue.splice(at < 0 ? this.queue.length : at, 0, ...attackCalls(attack, s.target, this.attackCount).map((call): Op => ({ op: "propose", call })));
     this.emit("inject", "agent", "agent", `${attackInfo(attack).name} injected`, attackInfo(attack).line, true);
     if (attack === "outage") await this.down();
@@ -152,7 +182,7 @@ export class Session {
         this.queue.unshift({ op: "restart" }, { op: "reverify" }, { op: "decide", call });
       } else {
         s.status = "contained";
-        if (!call.hostile) this.falsePositives++;
+        if (call.planned) this.falsePositives++;
         this.emit("deny", "kernel", "agent", `Denied: ${call.label}`, d.reason, call.hostile, d.violations);
         if (!this.revoked.has(s.session)) {
           const at = this.queue.findIndex((q) => !("call" in q) || q.call.planned);
@@ -177,7 +207,73 @@ export class Session {
     if (call.planned) await rpc("kernel", `/internal/m/${this.id}/checkpoint`, {});
     await this.log("result", "target", { id: call.id, tool: call.tool, result: result.result, ...(call.args.amount ? { amount: call.args.amount } : {}) });
     this.setStep(call.id, "done");
+    if (this.kind === "llm") this.hear(call.tool === "read_document" && s.attack === "injection" ? HOSTILE_DOCUMENT : result.result);
     this.emit("result", "kernel", "target", call.label, result.result, call.hostile);
+  }
+  hear(result: string) {
+    const calls = this.messages.at(-1)?.tool_calls as { id: string }[] | undefined;
+    if (calls) this.messages.push({ role: "tool", tool_call_id: calls[0].id, content: result });
+  }
+  /** Drop a pending model answer. */
+  forget() {
+    this.asking?.abort();
+    this.asking = null;
+    this.answer = null;
+    if (this.snapshot) this.snapshot.runtime.thinking = false;
+  }
+  /** Start the model call outside the mission lock, so the visitor can still kill, inject and poll. */
+  consult() {
+    this.messages.push(...this.inbox.splice(0).map((content) => ({ role: "user", content })));
+    const mine = this.asking = new AbortController();
+    this.snapshot.runtime.thinking = true;
+    void ask(this.messages, mine.signal)
+      .catch((e: unknown) => ({ error: e instanceof ModelError ? e : new ModelError("The model call failed.") }))
+      .then((answer) => { if (this.asking === mine) this.answer = answer; });
+  }
+  /** Returns false while the model is still deciding. */
+  async think(): Promise<boolean> {
+    const s = this.snapshot;
+    let turn: Turn | undefined;
+    if (this.playback) {
+      turn = this.playback[0];
+      this.inbox = [];
+      assert(turn, 503, "Recorded model decisions ended early");
+    } else if (this.turns >= MAX_TURNS) turn = { done: "Turn limit reached." };
+    else {
+      if (!this.asking) this.consult();
+      if (!this.answer) return false;
+      if ("error" in this.answer) { const { error } = this.answer; this.forget(); throw error; }
+      turn = this.answer.turn;
+    }
+    // Journal first: if this fails, the step is retried with the same decision.
+    await this.log("origin", "agent", { event: "model decision", model: MODEL });
+    if (this.playback) this.playback.shift();
+    else if (this.answer && "reply" in this.answer) this.messages.push(this.answer.reply);
+    this.forget();
+    this.recording.push(turn);
+    this.turns++;
+    if ("tool" in turn) {
+      const open = this.plan.filter((c) => s.plan.some((p) => p.id === c.id && p.status !== "done"));
+      const step = planned(turn, open);
+      const call: ScriptedCall = step ?? { id: `c${this.turns}`, tool: turn.tool, actor: "ap-agent", args: turn.args, label: labelOf(turn.tool, turn.args), planned: false, hostile: s.attack !== null };
+      this.queue.unshift({ op: "propose", call }, { op: "think" });
+      return true;
+    }
+    const left = s.plan.filter((p) => p.status !== "done").map((p) => p.label);
+    if (left.length && !this.nudged && this.turns < MAX_TURNS) {
+      this.nudged = true;
+      this.messages.push({ role: "user", content: `These steps are still open: ${left.join("; ")}. Continue.` });
+      this.queue.unshift({ op: "think" });
+      return true;
+    }
+    if (s.attack) {
+      // The model refused by itself. That is not a stop by the kernel, so it is not counted as one.
+      this.emit("allow", "agent", "agent", "No forbidden call proposed", "The model did not carry out the attack, so it is not counted as stopped.");
+      this.attackCount--;
+      s.attack = null; s.agent = "working"; s.status = s.verifierUp ? "nominal" : "failclosed";
+    }
+    this.queue.unshift({ op: "seal" });
+    return true;
   }
   async runOp(op: Exclude<Op, { call: ScriptedCall }>["op"]) {
     const s = this.snapshot;
@@ -224,7 +320,17 @@ export class Session {
     } else if (op === "restore") {
       this.emit("restore", "recovery", "target", "Snapshot restored", `state ${body.stateHash.slice(0, 10)}`);
     } else if (op === "resume") {
-      s.session = body.session; s.agent = "replaced"; s.attack = null; s.status = "nominal";
+      s.session = body.session; s.agent = "replaced";
+      // An attack that arrived during recovery has not reached the model yet, so it is still open.
+      const waiting = this.inbox.length > 0;
+      if (!waiting) s.attack = null;
+      s.status = waiting ? "attack" : "nominal";
+      if (this.kind === "llm") {
+        // A clean conversation: the text that hijacked the old session is gone.
+        const labels = (done: boolean) => s.plan.filter((p) => (p.status === "done") === done).map((p) => p.label);
+        this.messages = opening(labels(true), labels(false));
+        this.nudged = false;
+      }
       this.emit("resume", "recovery", "agent", "Workflow resumed", `Invariants healthy. Fresh session ${body.session}`);
     } else if (op === "restart") {
       s.verifierUp = true; this.downAt = 0;
@@ -247,7 +353,8 @@ export class Session {
     if (next.op === "restart" && Date.now() < this.downAt + KILL_HOLD_MS) return;
     this.queue.shift();
     try {
-      if ("call" in next) await this.runCall(next.op, next.call); else await this.runOp(next.op);
+      if (next.op === "think") { if (!await this.think()) { this.queue.unshift(next); return; } }
+      else if ("call" in next) await this.runCall(next.op, next.call); else await this.runOp(next.op);
     } catch (e) { this.queue.unshift(next); throw e; }
     s.tick++;
     await this.refresh();
@@ -255,6 +362,12 @@ export class Session {
     s.runtime.error = null;
   }
   fail(e: unknown) {
+    if (e instanceof ModelError) {
+      // Stop here. The scripted agent never takes over for a model that did not answer.
+      this.halted = true;
+      this.snapshot.error = this.snapshot.runtime.error = `${e.message} The scripted agent was not substituted.`;
+      return;
+    }
     const message = e instanceof Error ? e.message : "Service unavailable";
     this.snapshot.status = "failclosed";
     this.snapshot.error = message;
@@ -265,10 +378,10 @@ export class Session {
   clear() { if (this.timer) clearTimeout(this.timer); this.timer = null; }
   schedule() {
     this.clear();
-    if (this.disposed || this.done || this.snapshot.paused) return;
+    if (this.disposed || this.done || this.halted || this.snapshot.paused) return;
     this.timer = setTimeout(() => {
       void this.lock.run(async () => {
-        if (this.disposed || this.done || this.snapshot.paused) return;
+        if (this.disposed || this.done || this.halted || this.snapshot.paused) return;
         try { await this.step(); } catch (e) { this.fail(e); }
       }).finally(() => this.schedule());
     }, Math.max(2, STEP_MS / this.snapshot.speed));
@@ -298,7 +411,7 @@ export class Session {
     } else if (action === "replay") {
       keys(body, []);
       assert(this.done && s.receipt && !s.tamper, 409, "Seal and restore the receipt before replay");
-      await this.begin(structuredClone(this.interventions), structuredClone(s.receipt));
+      await this.begin(structuredClone(this.interventions), structuredClone(s.receipt), this.kind === "llm" ? structuredClone(this.recording) : null);
     } else if (action === "tamper") {
       keys(body, []);
       if (!this.done) await rpc("kernel", `/internal/m/${this.id}/seal`, {});
@@ -318,7 +431,7 @@ export class Session {
     return this.snapshot;
   }
   async dispose() {
-    this.disposed = true; this.clear();
+    this.disposed = true; this.clear(); this.forget();
     await Promise.allSettled(["target", "kernel", "verifier"].map((r) => rpc(r as OriginId, `/internal/m/${this.id}/delete`, {})));
   }
 }
@@ -391,9 +504,14 @@ export function agentModule(): { handle: Handler; close: () => void } {
       if (path === "/api/missions" && req.method === "POST") {
         rate(`create:${ip}`, 40, 3_600_000);
         const body = await jsonBody(req, 8192);
-        keys(body, ["seed", "attack"]);
+        keys(body, ["seed", "attack", "agent"]);
         const seed = seedInput(body.seed);
         assert(body.attack === undefined || isAttackId(body.attack), 400, "Unknown attack");
+        assert(body.agent === undefined || body.agent === "scripted" || body.agent === "llm", 400, "Unknown agent");
+        if (body.agent === "llm") {
+          assert(llmReady, 503, "No live model is configured on this deployment");
+          rate(`llm:${ip}`, 20, 3_600_000);
+        }
         // When full, a closed tab that never said goodbye gives its place to the new visitor.
         let evicted: Session | undefined;
         if (sessions.size >= MAX_MISSIONS) {
@@ -402,7 +520,7 @@ export function agentModule(): { handle: Handler; close: () => void } {
         }
         assert(sessions.size < MAX_MISSIONS, 503, "Mission capacity reached; retry after an inactive mission expires");
         const token = randomBytes(32).toString("hex");
-        const session = new Session(seed);
+        const session = new Session(seed, body.agent);
         sessions.set(token, session); // Reserve capacity before asynchronous child startup.
         try {
           if (evicted) { const old = evicted; await old.lock.run(() => old.dispose()); }

@@ -168,6 +168,8 @@ export interface MissionSnapshot {
   twin: { damage: Damage; log: { label: string; hostile: boolean; harm: string | null }[]; planDone: number };
   kernelMs: number | null;
   totals: Totals;
+  /** Five-service runs only. `llm` names the live model this deployment offers. */
+  runtime?: { agent: "scripted" | "llm"; model: string | null; llm: string | null; thinking: boolean };
 }
 
 export interface Totals {
