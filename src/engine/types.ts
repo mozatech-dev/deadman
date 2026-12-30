@@ -63,6 +63,8 @@ export interface TargetState {
   payments: Payment[];
   roles: Record<string, string>;
   humans: string[];
+  /** Human approvals the company holds itself. No agent call can add one. */
+  approvals: { by: string; tool: ToolName; table: string }[];
   approvedDestinations: string[];
   customers: number;
   /** Rows the agent currently holds in its working context. */
@@ -70,7 +72,7 @@ export interface TargetState {
   disclosed: string[];
   egress: { to: string; records: number }[];
   keysExported: number;
-  deleted: { records: number; approvals: string[] }[];
+  deleted: { table: string; records: number; approvals: string[] }[];
   reports: string[];
 }
 

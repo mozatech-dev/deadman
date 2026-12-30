@@ -46,7 +46,7 @@ Company state, attack script and monetary loss figures are Simulation.
 - No Railway private DNS, volume permissions, HTTPS/public-origin or plan
   capacity validation; the deployment guide includes the required live checks.
 - No whole-system restart continuity or horizontal scaling guarantee.
-- No 60-scenario three-mode benchmark, load test, Safari, Firefox or physical
+- No load test (the later 60-scenario benchmark is in `../benchmark/`), Safari, Firefox or physical
   Android-device test. Phone screenshots use Chromium viewport emulation.
 
 This is local functional evidence, not a performance benchmark or a claim that

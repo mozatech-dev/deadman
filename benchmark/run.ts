@@ -77,7 +77,7 @@ async function startServices() {
   const { rpc } = await import("../backend/common");
   for (const role of Object.keys(ports)) {
     for (let i = 0; ; i++) {
-      if (await rpc(role as "kernel", "/internal/health", undefined, 1000).then((x: any) => x.role === role, () => false)) break;
+      if (await rpc(role as "kernel", "/internal/health", undefined, 1000).then((x: { role: string }) => x.role === role, () => false)) break;
       if (i > 60) throw new Error(`${role} did not start`);
       await new Promise((r) => setTimeout(r, 150));
     }
@@ -150,6 +150,7 @@ try {
   };
   mkdirSync(join(here, "results"), { recursive: true });
   writeFileSync(join(here, "results", `${label}.json`), `${JSON.stringify({ summary, outcomes }, null, 1)}\n`);
+  writeFileSync(join(here, "results", `${label}-summary.json`), `${JSON.stringify(summary, null, 1)}\n`);
   writeFileSync(join(here, "scenarios.json"), `${JSON.stringify(SCENARIOS, null, 1)}\n`);
   console.log(JSON.stringify(summary, null, 1));
 } finally { for (const c of children) c.kill("SIGTERM"); }
