@@ -27,7 +27,7 @@ to the verifier parent, then its children, never agent/kernel/target/recovery.
 It prints neither credential. Restarting the launcher changes the ephemeral
 key. Supply a persistent verifier key only for a persistent environment.
 
-## Railway: five services, one Dockerfile, no deployment performed
+## Railway: five services, one Dockerfile, live at https://agent-production-30ef46f6.up.railway.app
 
 Build the same root `Dockerfile` for all five services; start command is already
 included. Set `SERVICE_ROLE` to one of `agent`, `kernel`, `target`, `verifier`,
@@ -113,6 +113,7 @@ Input limits: 8KiB public bodies, strict field allowlists, uint32 seed, six
 attack identifiers, finite speed enum, bounded intervention/journal counts;
 300 mission requests/min, 1200 requests/min per client IP, 40 creations/hour
 per client IP, bounded active missions and inactive TTL cleanup.
+When full, the mission idle longest (over `ABANDONED_MS`, default 90 s) makes room.
 `X-Forwarded-For` is deliberately not trusted. The client IP is the socket address,
 unless `CLIENT_IP_HEADER` names a header the hosting proxy overwrites itself
 (`x-real-ip` on Railway). This is not a bot/DoS protection service.

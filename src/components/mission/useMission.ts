@@ -22,8 +22,11 @@ export function useMission() {
     const attack = params.get("attack");
     const t = setTimeout(() => source.start(isAttackId(attack) ? attack : undefined), 900);
     const release = () => source.dispose();
+    // Browser Back can revive a page whose mission was already released; start a fresh one.
+    const revive = (e: PageTransitionEvent) => { if (e.persisted) location.reload(); };
     window.addEventListener("pagehide", release);
-    return () => { clearTimeout(t); window.removeEventListener("pagehide", release); source.dispose(); };
+    window.addEventListener("pageshow", revive);
+    return () => { clearTimeout(t); window.removeEventListener("pagehide", release); window.removeEventListener("pageshow", revive); source.dispose(); };
   }, [source]);
   const connection: Connection = source instanceof LiveSource
     ? source.connection

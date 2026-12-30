@@ -10,6 +10,8 @@ export const token = process.env.INTERNAL_TOKEN ?? "";
 export const urls = Object.fromEntries(roles.map((r) => [r, process.env[`${r.toUpperCase()}_URL`] ?? `http://127.0.0.1:${r === "agent" && role === "agent" ? (process.env.PORT ?? ports[r]) : ports[r]}`])) as Record<OriginId, string>;
 export const MAX_MISSIONS = envInt("MAX_ACTIVE_MISSIONS", 8, 1, 100);
 export const TTL = envInt("MISSION_TTL_MS", 1_200_000, 1000, 86_400_000);
+// An open mission page polls at least every 1.5 s (about once a minute in a hidden tab).
+export const ABANDONED_MS = envInt("ABANDONED_MS", 90_000, 1000, 86_400_000);
 export const STEP_MS = envInt("STEP_MS", 240, 2, 10_000);
 export const KILL_HOLD_MS = envInt("KILL_HOLD_MS", 1400, 10, 60_000);
 // Starting a verifier child spawns a process, which is slow on small cloud CPUs. Each caller
