@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 import type { OriginId } from "../src/engine/types";
 
 export const roles = ["agent", "kernel", "target", "verifier", "recovery"] as const;
@@ -11,6 +12,9 @@ export const MAX_MISSIONS = envInt("MAX_ACTIVE_MISSIONS", 8, 1, 100);
 export const TTL = envInt("MISSION_TTL_MS", 1_200_000, 1000, 86_400_000);
 export const STEP_MS = envInt("STEP_MS", 240, 2, 10_000);
 export const KILL_HOLD_MS = envInt("KILL_HOLD_MS", 1400, 10, 60_000);
+// Starting a verifier child spawns a process, which is slow on small cloud CPUs. Each caller
+// waits a little longer than the one it calls; the browser gives up at 8 s.
+export const START_MS = { child: 5500, kernel: 6000, recovery: 6500, agent: 7000 } as const;
 export const BODY_LIMIT = 262_144; // Internal chain rehydration; public requests are capped at 8 KiB.
 
 export function envInt(name: string, fallback: number, min: number, max: number) {
@@ -38,6 +42,12 @@ export function seedInput(x: unknown): number {
 export function missionId(x: string) {
   assert(/^[a-f0-9]{32}$/.test(x), 404, "Mission not found");
   return x;
+}
+// Only name a header the hosting proxy itself overwrites (Railway: x-real-ip); otherwise clients could spoof it.
+export function clientIp(req: IncomingMessage) {
+  const header = process.env.CLIENT_IP_HEADER?.toLowerCase();
+  const value = header ? req.headers[header] : undefined;
+  return typeof value === "string" && isIP(value) ? value : req.socket.remoteAddress ?? "unknown";
 }
 export function authenticated(req: IncomingMessage) {
   const received = Buffer.from(req.headers.authorization ?? "");

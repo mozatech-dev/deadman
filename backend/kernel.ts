@@ -5,7 +5,7 @@ import { decide } from "../src/engine/kernel";
 import { canonical, digest } from "../src/engine/receipt";
 import { isHealthy } from "../src/engine/target";
 import type { Proposal } from "../src/engine/types";
-import { assert, HttpError, jsonBody, Lock, MAX_MISSIONS, rpc, seedInput, send, TTL, verifierReady, type Handler } from "./common";
+import { assert, HttpError, jsonBody, Lock, MAX_MISSIONS, rpc, seedInput, send, START_MS, TTL, verifierReady, type Handler } from "./common";
 
 export function kernelModule(): { handle: Handler; close: () => void } {
   const dbPath = process.env.KERNEL_DB_PATH ?? "./.data/kernel.sqlite";
@@ -74,7 +74,7 @@ export function kernelModule(): { handle: Handler; close: () => void } {
           db.prepare("DELETE FROM missions WHERE id=?").run(id);
           db.prepare("INSERT INTO missions(id,seed,mission_id,checkpoint,touched) VALUES(?,?,?,?,?)").run(id, seed, data.missionId, canonical(state), Date.now());
           active.add(id);
-          await rpc("verifier", `/internal/m/${id}/start`, { seed, missionId: data.missionId });
+          await rpc("verifier", `/internal/m/${id}/start`, { seed, missionId: data.missionId }, START_MS.kernel);
           send(res, 200, { ok: true }); return;
         }
         const r = row(id);
@@ -137,7 +137,7 @@ export function kernelModule(): { handle: Handler; close: () => void } {
         }
         if (action === "restart") {
           const flushed = pending(id);
-          await rpc("verifier", `/internal/m/${id}/start`, { seed: r.seed, missionId: r.mission_id });
+          await rpc("verifier", `/internal/m/${id}/start`, { seed: r.seed, missionId: r.mission_id }, START_MS.kernel);
           db.prepare("UPDATE journal SET ack=0 WHERE id=?").run(id);
           await flush(id);
           send(res, 200, { flushed }); return;

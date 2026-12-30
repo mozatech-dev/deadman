@@ -111,11 +111,11 @@ email destinations or accepts an external target URL.
 
 Input limits: 8KiB public bodies, strict field allowlists, uint32 seed, six
 attack identifiers, finite speed enum, bounded intervention/journal counts;
-300 mission requests/min, 1200 source-socket-IP requests/min, 40 creations/hour
-per source-socket-IP, bounded active missions and inactive TTL cleanup.
-`X-Forwarded-For` is deliberately not trusted. Behind a shared proxy the socket-IP
-limit is conservative/global and may need a trusted-proxy-aware limiter before
-a larger public launch. This is not a bot/DoS protection service.
+300 mission requests/min, 1200 requests/min per client IP, 40 creations/hour
+per client IP, bounded active missions and inactive TTL cleanup.
+`X-Forwarded-For` is deliberately not trusted. The client IP is the socket address,
+unless `CLIENT_IP_HEADER` names a header the hosting proxy overwrites itself
+(`x-real-ip` on Railway). This is not a bot/DoS protection service.
 
 ## Responsibilities and failure semantics
 

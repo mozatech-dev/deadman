@@ -1,6 +1,9 @@
 import { fork, type ChildProcess } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { assert, HttpError, jsonBody, Lock, MAX_MISSIONS, missionId, send, TTL, type Handler } from "./common";
+import { assert, HttpError, jsonBody, Lock, MAX_MISSIONS, missionId, send, START_MS, TTL, type Handler } from "./common";
+
+// The production image runs plain JavaScript (npm run bundle); development runs TypeScript through tsx.
+const bundled = import.meta.url.endsWith(".mjs");
 
 interface Worker {
   child: ChildProcess;
@@ -13,12 +16,12 @@ export function verifierModule(): { handle: Handler; close: () => void } {
   const workers = new Map<string, Worker>();
   const locks = new Map<string, Lock>();
   let serial = 0;
-  function call(w: Worker, op: string, data: any = {}) {
+  function call(w: Worker, op: string, data: any = {}, timeout = 2000) {
     if (!w.live || !w.child.connected) throw new HttpError(503, "Mission verifier child is offline; recovery restart required");
     w.touched = Date.now();
     return new Promise<any>((resolve, reject) => {
       const request = ++serial;
-      const timer = setTimeout(() => { w.pending.delete(request); reject(new HttpError(503, "Verifier child did not answer")); }, 2000);
+      const timer = setTimeout(() => { w.pending.delete(request); reject(new HttpError(503, "Verifier child did not answer")); }, timeout);
       w.pending.set(request, { resolve, reject, timer });
       w.child.send({ request, op, data }, (e) => { if (e) { clearTimeout(timer); w.pending.delete(request); reject(new HttpError(503, "Verifier child unavailable")); } });
     });
@@ -34,8 +37,8 @@ export function verifierModule(): { handle: Handler; close: () => void } {
     const previous = workers.get(id);
     if (previous) await stop(previous);
     assert(previous || workers.size < MAX_MISSIONS, 503, "Verifier mission capacity reached");
-    const child = fork(fileURLToPath(new URL("./verifier-child.ts", import.meta.url)), [], {
-      execArgv: ["--import", "tsx"],
+    const child = fork(fileURLToPath(new URL(bundled ? "./verifier-child.mjs" : "./verifier-child.ts", import.meta.url)), [], {
+      execArgv: bundled ? [] : ["--import", "tsx"],
       stdio: ["ignore", "inherit", "inherit", "ipc"],
       env: { PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV, VERIFIER_SIGNING_KEY: process.env.VERIFIER_SIGNING_KEY },
     });
@@ -55,7 +58,7 @@ export function verifierModule(): { handle: Handler; close: () => void } {
     };
     child.on("exit", died);
     child.on("error", died);
-    return call(w, "init", identity);
+    return call(w, "init", identity, START_MS.child);
   }
   const cleanup = setInterval(() => {
     for (const [id, w] of workers) if (Date.now() - w.touched > TTL) { workers.delete(id); locks.delete(id); void stop(w); }
