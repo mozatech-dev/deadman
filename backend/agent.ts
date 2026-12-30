@@ -7,7 +7,7 @@ import { digest, canonical } from "../src/engine/receipt";
 import { attackCalls, attackInfo, isAttackId, missionPlan } from "../src/engine/scenarios";
 import { isHealthy } from "../src/engine/target";
 import type { AttackId, ChainEntry, MissionEvent, MissionSnapshot, OriginId, Proposal, Receipt, ScriptedCall, Totals } from "../src/engine/types";
-import { assert, clientIp, HttpError, jsonBody, keys, KILL_HOLD_MS, Lock, MAX_MISSIONS, roles, rpc, seedInput, send, START_MS, STEP_MS, TTL, type Handler } from "./common";
+import { ABANDONED_MS, assert, clientIp, HttpError, jsonBody, keys, KILL_HOLD_MS, Lock, MAX_MISSIONS, roles, rpc, seedInput, send, START_MS, STEP_MS, TTL, type Handler } from "./common";
 
 type Intervention = { tick: number; kind: "inject"; attack: AttackId } | { tick: number; kind: "kill" };
 type Op = { op: "propose" | "decide" | "execute"; call: ScriptedCall } | { op: "isolate" | "void" | "restore" | "resume" | "restart" | "reverify" | "seal" };
@@ -390,15 +390,24 @@ export function agentModule(): { handle: Handler; close: () => void } {
       }
       if (path === "/api/missions" && req.method === "POST") {
         rate(`create:${ip}`, 40, 3_600_000);
-        assert(sessions.size < MAX_MISSIONS, 503, "Mission capacity reached; retry after an inactive mission expires");
         const body = await jsonBody(req, 8192);
         keys(body, ["seed", "attack"]);
         const seed = seedInput(body.seed);
         assert(body.attack === undefined || isAttackId(body.attack), 400, "Unknown attack");
+        // When full, a closed tab that never said goodbye gives its place to the new visitor.
+        let evicted: Session | undefined;
+        if (sessions.size >= MAX_MISSIONS) {
+          const oldest = [...sessions].reduce((a, b) => (b[1].touched < a[1].touched ? b : a));
+          if (Date.now() - oldest[1].touched > ABANDONED_MS) { sessions.delete(oldest[0]); evicted = oldest[1]; }
+        }
+        assert(sessions.size < MAX_MISSIONS, 503, "Mission capacity reached; retry after an inactive mission expires");
         const token = randomBytes(32).toString("hex");
         const session = new Session(seed);
         sessions.set(token, session); // Reserve capacity before asynchronous child startup.
-        try { await session.begin(body.attack ? [{ tick: 3, kind: "inject", attack: body.attack }] : []); }
+        try {
+          if (evicted) { const old = evicted; await old.lock.run(() => old.dispose()); }
+          await session.begin(body.attack ? [{ tick: 3, kind: "inject", attack: body.attack }] : []);
+        }
         catch (e) { sessions.delete(token); await session.dispose(); throw e; }
         session.schedule();
         send(res, 201, { token, snapshot: session.snapshot }); return;

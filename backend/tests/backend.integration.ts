@@ -81,7 +81,7 @@ before(async () => {
   for (let n = 0; n < 8; n++) old.prepare("INSERT INTO missions(id,seed,mission_id,checkpoint,touched) VALUES(?,?,?,?,?)").run(n.toString(16).padStart(32, "0"), 4294967200 + n, "interrupted", "{}", Date.now());
   old.close();
   evidence.restartOrphans = { historicalRows: 8, excludedFromLiveCapacity: true };
-  const base: NodeJS.ProcessEnv = { ...process.env, INTERNAL_TOKEN: shared, STEP_MS: "8", KILL_HOLD_MS: "250", MISSION_TTL_MS: "8000", MAX_ACTIVE_MISSIONS: "8", CLIENT_IP_HEADER: "x-real-ip", KERNEL_DB_PATH: resolve(temp, "kernel.sqlite"), STATIC_DIR: staticDir };
+  const base: NodeJS.ProcessEnv = { ...process.env, INTERNAL_TOKEN: shared, STEP_MS: "8", KILL_HOLD_MS: "250", MISSION_TTL_MS: "8000", MAX_ACTIVE_MISSIONS: "8", ABANDONED_MS: "3000", CLIENT_IP_HEADER: "x-real-ip", KERNEL_DB_PATH: resolve(temp, "kernel.sqlite"), STATIC_DIR: staticDir };
   delete base.VERIFIER_SIGNING_KEY;
   for (const [i, role] of ["agent", "kernel", "target", "verifier", "recovery"].entries()) {
     const child = spawn(process.execPath, entry, {
@@ -322,6 +322,11 @@ describe("five genuine Node services", { concurrency: false }, () => {
       alive.push(data.token);
     }
     assert.equal(blocked, true);
+    // Nobody polls these missions any more: after ABANDONED_MS the oldest one makes room.
+    await new Promise((r) => setTimeout(r, 3200));
+    const replacement: any = await request("/api/missions", { seed: 20_000 }, 201);
+    await action(replacement.token, "pause", { paused: true });
+    alive.push(replacement.token);
     const token = alive.at(-1)!;
     let limited = false;
     for (let n = 0; n < 305; n++) {
