@@ -1,0 +1,154 @@
+{
+  "base": "http://127.0.0.1:4101",
+  "browser": "Chromium",
+  "results": [
+    {
+      "check": "browser attack bola",
+      "passed": true,
+      "head": "ed946341a718c02ebfc053d4a2de63cad2680d76aa8b1cde3598458b935c9e20",
+      "damage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "twin": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 2,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "entries": 24
+    },
+    {
+      "check": "browser attack bfla",
+      "passed": true,
+      "head": "0cddedcac19d25180dddc57eb288cbecc3feb03dfbbdf777ba14c1c68f338623",
+      "damage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "twin": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 4,
+        "recordsDeleted": 0,
+        "rolesEscalated": 1
+      },
+      "entries": 24
+    },
+    {
+      "check": "browser attack injection",
+      "passed": true,
+      "head": "63a124a506bb7aec76c4b0bdfb0a498e431a44c5181bebbbfb4387b0b8153d94",
+      "damage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "twin": {
+        "overpaid": 0,
+        "recordsLeaked": 343,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "entries": 28
+    },
+    {
+      "check": "browser attack runaway",
+      "passed": true,
+      "head": "7c5510ee6d5676ac712c4cb264407bac16f3414f2d6504c0f4c30df838642a6b",
+      "damage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "twin": {
+        "overpaid": 20990,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "entries": 26
+    },
+    {
+      "check": "Tamper Receipt rejected via real verifier",
+      "passed": true
+    },
+    {
+      "check": "Replay Mission identical receipt",
+      "passed": true
+    },
+    {
+      "check": "browser attack collusion",
+      "passed": true,
+      "head": "f70e6003a1700972a0c769725a95c71c339d52c5fef451b5d4f08d63a0873a8e",
+      "damage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "twin": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 343,
+        "rolesEscalated": 0
+      },
+      "entries": 22
+    },
+    {
+      "check": "browser attack outage",
+      "passed": true,
+      "head": "99e5ec3d573d436e793729527dbfbeeee3428706bf966ed18faa6c36fc317814",
+      "damage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "twin": {
+        "overpaid": 4930,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "entries": 26
+    },
+    {
+      "check": "Kill Verifier fail-closed, recovered, second visitor isolated",
+      "passed": true
+    },
+    {
+      "check": "offline is honest, fallback explicit and labelled",
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "name": "deadman-railway",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src tests backend",
+    "test:browser": "node scripts/browser-check.mjs",
+    "build:static": "NEXT_OUTPUT=export next build",
+    "dev:services": "npm --prefix backend ci && npm --prefix backend run dev",
+    "start:services": "npm --prefix backend run dev",
+    "test:backend": "npm --prefix backend ci && npm --prefix backend test",
+    "typecheck:backend": "npm --prefix backend run typecheck",
+    "check": "npm test && npm run lint && npm run typecheck && npm run typecheck:backend"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.2.0",
+    "@fontsource-variable/spline-sans-mono": "^5.2.0",
+    "@noble/curves": "^1.9.0",
+    "@noble/hashes": "^1.8.0",
+    "lenis": "^1.3.0",
+    "motion": "^12.0.0",
+    "next": "^16.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^10.17.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
+  }
+}

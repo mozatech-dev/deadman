@@ -1,0 +1,7 @@
+[verifier] verifier ready on 4104 pid=5548
+[recovery] recovery ready on 4105 pid=5550
+[target] target ready on 4103 pid=5542
+[agent] agent ready on 4101 pid=5540
+[kernel] (node:5541) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[kernel] kernel ready on 4102 pid=5541

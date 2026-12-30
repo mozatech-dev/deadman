@@ -1,0 +1,13 @@
+node_modules/
+backend/node_modules/
+.next/
+.data/
+backend/.data/
+*.sqlite*
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+out/
+*.zip

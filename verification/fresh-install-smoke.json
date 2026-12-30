@@ -1,0 +1,22 @@
+{
+  "check": "clean source copy: npm ci, build:static, dev:services",
+  "passed": true,
+  "health": {
+    "ok": true,
+    "origins": {
+      "agent": true,
+      "kernel": true,
+      "target": true,
+      "verifier": true,
+      "recovery": true
+    }
+  },
+  "dualStackIPv6Loopback": true,
+  "configuredHTTPSProxyOriginAccepted": true,
+  "outageFailClosedRecovered": true,
+  "receiptValid": true,
+  "publicMissionPageServed": true,
+  "explicitCloseInvalidatesToken": true,
+  "railwayDeployment": false,
+  "dockerBuild": false
+}

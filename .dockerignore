@@ -1,0 +1,15 @@
+node_modules
+backend/node_modules
+.next
+.git
+.data
+backend/.data
+backend/logs
+out
+*.zip
+*.mp4
+screenshots
+test-results
+playwright-report
+.env*
+!.env.example

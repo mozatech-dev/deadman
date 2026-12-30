@@ -1,0 +1,100 @@
+
+> deadman-railway@0.1.0 test:backend
+> npm --prefix backend ci && npm --prefix backend test
+
+
+added 8 packages, and audited 9 packages in 316ms
+
+2 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+> test
+> node --import tsx --test --test-concurrency=1 tests/*.integration.ts
+
+TAP version 13
+# (node:5529) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: five genuine Node services
+    # Subtest: has five distinct parent PIDs, authenticated private health, static gateway and key separation
+    ok 1 - has five distinct parent PIDs, authenticated private health, static gateway and key separation
+      ---
+      duration_ms: 25.03009
+      type: 'test'
+      ...
+    # Subtest: fails verifier startup when its signing key is absent
+    ok 2 - fails verifier startup when its signing key is absent
+      ---
+      duration_ms: 60.277703
+      type: 'test'
+      ...
+    # Subtest: aggregate readiness turns false on a genuinely unresponsive private service
+    ok 3 - aggregate readiness turns false on a genuinely unresponsive private service
+      ---
+      duration_ms: 1508.53542
+      type: 'test'
+      ...
+    # Subtest: strictly validates public input, origin, content type, body limits and opaque capabilities
+    ok 4 - strictly validates public input, origin, content type, body limits and opaque capabilities
+      ---
+      duration_ms: 8.725443
+      type: 'test'
+      ...
+    # Subtest: matches original canonical chain/state for all six attacks and byte-identically replays each env-signed receipt
+    ok 5 - matches original canonical chain/state for all six attacks and byte-identically replays each env-signed receipt
+      ---
+      duration_ms: 7060.893705
+      type: 'test'
+      ...
+    # Subtest: rejects digit tampering and restores the trusted receipt; verifier pins its own public key
+    ok 6 - rejects digit tampering and restores the trusted receipt; verifier pins its own public key
+      ---
+      duration_ms: 356.629387
+      type: 'test'
+      ...
+    # Subtest: really kills one child, gets mission supervisor 503, journals in SQLite, recovers under a new PID, isolates visitors
+    ok 7 - really kills one child, gets mission supervisor 503, journals in SQLite, recovers under a new PID, isolates visitors
+      ---
+      duration_ms: 881.344968
+      type: 'test'
+      ...
+    # Subtest: detects an externally killed verifier by RPC, even with no kill flag, and prevents target mutation
+    ok 8 - detects an externally killed verifier by RPC, even with no kill flag, and prevents target mutation
+      ---
+      duration_ms: 758.869651
+      type: 'test'
+      ...
+    # Subtest: pauses real timers, validates speed, and can tamper an early signed checkpoint
+    ok 9 - pauses real timers, validates speed, and can tamper an early signed checkpoint
+      ---
+      duration_ms: 421.909702
+      type: 'test'
+      ...
+    # Subtest: releases a visitor capability and its actual child on explicit close
+    ok 10 - releases a visitor capability and its actual child on explicit close
+      ---
+      duration_ms: 126.768928
+      type: 'test'
+      ...
+    # Subtest: enforces max active missions, mission request rate limits, and TTL cleans SQLite + child processes
+    ok 11 - enforces max active missions, mission request rate limits, and TTL cleans SQLite + child processes
+      ---
+      duration_ms: 12763.227687
+      type: 'test'
+      ...
+    1..11
+ok 1 - five genuine Node services
+  ---
+  duration_ms: 24138.117789
+  type: 'suite'
+  ...
+1..1
+# tests 11
+# suites 1
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24247.506182

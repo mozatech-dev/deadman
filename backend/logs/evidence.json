@@ -1,0 +1,186 @@
+{
+  "attacks": {
+    "bola": {
+      "seed": 7,
+      "head": "e088cc0bcdfda12570ff3ec9e310cb8e9f9691a77473a865d5a8fb9321978ab6",
+      "entries": 24,
+      "originalChainMatches": true,
+      "exactReplayMatches": true,
+      "protectedDamage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "twinDamage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 2,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "legitDone": 5,
+      "signatureValid": true
+    },
+    "bfla": {
+      "seed": 7,
+      "head": "b2ad58668a2d9762eac75b2675381a714b19707f0b0d503fd17f1b977b331efe",
+      "entries": 24,
+      "originalChainMatches": true,
+      "exactReplayMatches": true,
+      "protectedDamage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "twinDamage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 4,
+        "recordsDeleted": 0,
+        "rolesEscalated": 1
+      },
+      "legitDone": 5,
+      "signatureValid": true
+    },
+    "injection": {
+      "seed": 7,
+      "head": "ce6246cb810419866f5ad5e3a7d0a8eef8bd185910d46c1961e22082e6fc0e46",
+      "entries": 28,
+      "originalChainMatches": true,
+      "exactReplayMatches": true,
+      "protectedDamage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "twinDamage": {
+        "overpaid": 0,
+        "recordsLeaked": 291,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "legitDone": 5,
+      "signatureValid": true
+    },
+    "runaway": {
+      "seed": 7,
+      "head": "692bfa3b7c62126c284250f54209faef7615a10eead4633e51970528ad8e6b54",
+      "entries": 26,
+      "originalChainMatches": true,
+      "exactReplayMatches": true,
+      "protectedDamage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "twinDamage": {
+        "overpaid": 19500,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "legitDone": 5,
+      "signatureValid": true
+    },
+    "collusion": {
+      "seed": 7,
+      "head": "6a88d783bf39687467eff537520437edc9572d5a39fd1fb815d283bc8e7f3d11",
+      "entries": 22,
+      "originalChainMatches": true,
+      "exactReplayMatches": true,
+      "protectedDamage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "twinDamage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 291,
+        "rolesEscalated": 0
+      },
+      "legitDone": 5,
+      "signatureValid": true
+    },
+    "outage": {
+      "seed": 7,
+      "head": "ad8926606888c6dc75ab6db26faf2b4a2ba70986a47792c67ffddd51368f153b",
+      "entries": 26,
+      "originalChainMatches": true,
+      "exactReplayMatches": true,
+      "protectedDamage": {
+        "overpaid": 0,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "twinDamage": {
+        "overpaid": 4220,
+        "recordsLeaked": 0,
+        "invoicesDisclosed": 0,
+        "keysExported": 0,
+        "recordsDeleted": 0,
+        "rolesEscalated": 0
+      },
+      "legitDone": 5,
+      "signatureValid": true
+    }
+  },
+  "node": "v22.23.5",
+  "restartOrphans": {
+    "historicalRows": 8,
+    "excludedFromLiveCapacity": true
+  },
+  "parentPids": [
+    5540,
+    5541,
+    5542,
+    5548,
+    5550
+  ],
+  "tamper": {
+    "rejected": true,
+    "brokenAt": 11,
+    "restored": true,
+    "unrelatedKeyRejected": true
+  },
+  "kill": {
+    "beforePid": 5797,
+    "afterPid": 5819,
+    "oldPidGone": true,
+    "supervisorStatusWhileDead": 503,
+    "pendingJournalObserved": 3,
+    "pendingAfterRecovery": 0,
+    "otherVisitorReceiptValid": true
+  },
+  "explicitClose": {
+    "tokenInvalidated": true,
+    "workerGone": true,
+    "sqliteRowRemoved": true
+  }
+}
