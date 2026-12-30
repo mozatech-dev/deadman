@@ -17,7 +17,7 @@ npm run dev:services
 Buka **http://localhost:4101/mission/**. Jangan menjalankan `npm run dev` untuk menguji sistem live: itu hanya Next.js UI tanpa lima service.
 
 - Badge **Live · 5 services** baru tampil setelah kelima service menjawab health check.
-- Semua data perusahaan tetap **Simulation**. Agent berupa script, bukan LLM.
+- Semua data perusahaan tetap **Simulation**. Agent bawaan berupa script, bukan LLM. Mode Live LLM opsional, lihat bagian Variabel.
 - **Kill Verifier** membunuh proses verifier untuk misi pengunjung tersebut, bukan seluruh container Railway. Jadi pengunjung lain tidak ikut terputus.
 - Fallback browser tersedia lewat tautan saat koneksi gagal, atau `/mission/?mode=simulation`. Tidak pernah mengganti run live secara diam-diam.
 - `Ctrl+C` menghentikan server lokal. Kunci lokal dibuat sementara, bukan kunci produksi.
@@ -120,6 +120,16 @@ Tambahkan **hanya pada kernel**:
 ```text
 KERNEL_DB_PATH=/data/kernel.sqlite
 ```
+
+Opsional, **hanya pada agent**, untuk mode Live LLM di `/mission/?agent=llm`:
+
+```text
+LLM_BASE_URL=https://<provider>/v1
+LLM_MODEL=<id model>
+LLM_API_KEY=<key rahasia, isi langsung di Railway>
+```
+
+Tanpa ketiganya, tombol **Live LLM** tidak tampil dan demo tetap memakai script.
 
 Untuk membuat dua nilai rahasia baru di terminal pribadi:
 

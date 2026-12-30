@@ -19,6 +19,11 @@ export function useMission() {
       setSource(new SimulationSource(SEED));
       return;
     }
+    if (params.get("agent") === "llm" && source instanceof LiveSource && source.agent !== "llm") {
+      source.dispose();
+      setSource(new LiveSource(SEED, "llm"));
+      return;
+    }
     const attack = params.get("attack");
     const t = setTimeout(() => source.start(isAttackId(attack) ? attack : undefined), 900);
     const release = () => source.dispose();

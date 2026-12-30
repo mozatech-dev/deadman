@@ -24,7 +24,7 @@ export class LiveSource implements MissionSource {
   private pending = Promise.resolve();
   connection: Connection = { state: "connecting", error: null };
 
-  constructor(private readonly seed: number) {
+  constructor(private readonly seed: number, readonly agent: "scripted" | "llm" = "scripted") {
     // An inert initial frame only: no browser simulation is started.
     this.snap = new SimulationSource(seed).getSnapshot();
   }
@@ -53,7 +53,7 @@ export class LiveSource implements MissionSource {
       try {
         await this.checkHealth();
         if (!this.healthy) throw new Error("Not all five services answered.");
-        const data = await this.request("/api/missions", { seed: this.seed, ...(attack ? { attack } : {}) });
+        const data = await this.request("/api/missions", { seed: this.seed, ...(attack ? { attack } : {}), ...(this.agent === "llm" ? { agent: this.agent } : {}) });
         if (generation !== this.generation || this.disposed) return;
         if (typeof data.token !== "string") throw new Error("Gateway returned no mission token.");
         this.token = data.token;

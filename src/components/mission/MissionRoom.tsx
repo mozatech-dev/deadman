@@ -33,8 +33,9 @@ export function MissionRoom() {
         <span className="sim" data-mode={connection.state}>
           {connection.state === "live" ? "Live · 5 services" : connection.state === "simulation" ? "Browser simulation" : connection.state === "connecting" ? "Connecting" : connection.state === "failclosed" ? "Verifier offline" : "Offline"}
         </span>
-        <p className="bar-note">Simulation data · {connection.state === "simulation" ? "runs in this browser" : "scripted agent, isolated mission"} · seed {snap.seed}.</p>
+        <p className="bar-note">Simulation data · {connection.state === "simulation" ? "runs in this browser" : snap.runtime?.agent === "llm" ? `live model ${snap.runtime.model?.split("/").at(-1)}, isolated mission` : "scripted agent, isolated mission"} · seed {snap.seed}.</p>
         <div className="bar-ctl">
+          {snap.runtime?.agent === "llm" ? <a href="/mission/">Script</a> : snap.runtime?.llm ? <a href="/mission/?agent=llm">Live LLM</a> : null}
           <button type="button" onClick={() => source.setPaused(!snap.paused)} disabled={snap.status === "sealed"}>{snap.paused ? "Resume" : "Pause"}</button>
           <button type="button" onClick={() => source.setSpeed(snap.speed === 1 ? 2 : snap.speed === 2 ? 0.5 : 1)} aria-label={`Speed ${snap.speed} times, press to change`}>{snap.speed}×</button>
         </div>
@@ -80,7 +81,7 @@ function MissionPanel({ snap }: { snap: MissionSnapshot }) {
           <span className="soft">Agent on duty</span>
           <strong className="mono">{snap.session}</strong>
         </div>
-        <b>{{ working: "Working", compromised: "Hijacked", isolated: "Isolated", replaced: "Clean" }[snap.agent]}</b>
+        <b>{{ working: snap.runtime?.thinking ? "Thinking" : "Working", compromised: snap.runtime?.agent !== "llm" ? "Hijacked" : snap.runtime.thinking ? "Thinking" : "Under attack", isolated: "Isolated", replaced: "Clean" }[snap.agent]}</b>
       </div>
       <div className="budget">
         <div><span>Budget used</span><span className="mono">{usd(used)} / {usd(snap.target.budget)}</span></div>
@@ -91,7 +92,7 @@ function MissionPanel({ snap }: { snap: MissionSnapshot }) {
 }
 
 function Board({ snap, connectionState }: { snap: MissionSnapshot; connectionState: string }) {
-  const [statusLabel, statusTone] = STATUS[snap.status];
+  const [statusLabel, statusTone] = snap.runtime?.agent === "llm" && snap.status === "attack" ? ["Attack sent to model", "bad"] : STATUS[snap.status];
   const unavailable = connectionState === "offline" || connectionState === "connecting";
   const label = unavailable ? (connectionState === "connecting" ? "Connecting services" : "Connection lost") : statusLabel;
   const tone = unavailable ? "offline" : statusTone;

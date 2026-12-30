@@ -113,7 +113,7 @@ export function OriginMap({ snap }: { snap: MissionSnapshot }) {
   const gap = shut ? 0 : passing ? L.open : L.open * 0.4;
   const tone = !e ? "" : e.type === "deny" || e.type === "hold" || (e.hostile && e.type !== "allow") ? "bad" : e.from === "recovery" || e.type === "seal" ? "heal" : "good";
   const state: Record<OriginId, string> = {
-    agent: { working: "working", compromised: "hijacked", isolated: "isolated", replaced: "fresh session" }[snap.agent],
+    agent: { working: "working", compromised: (snap.runtime?.agent === "llm" ? "under attack" : "hijacked"), isolated: "isolated", replaced: "fresh session" }[snap.agent],
     kernel: snap.status === "sealed" ? "sealed" : shut ? "shut" : passing ? "open" : "checking",
     target: Object.values(snap.damage).every((n) => n === 0) ? "clean" : "damaged",
     verifier: snap.verifierUp ? `${snap.chain.length} entries` : `offline, ${snap.journal} waiting`,
