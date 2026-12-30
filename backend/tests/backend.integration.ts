@@ -81,10 +81,10 @@ before(async () => {
   for (let n = 0; n < 8; n++) old.prepare("INSERT INTO missions(id,seed,mission_id,checkpoint,touched) VALUES(?,?,?,?,?)").run(n.toString(16).padStart(32, "0"), 4294967200 + n, "interrupted", "{}", Date.now());
   old.close();
   evidence.restartOrphans = { historicalRows: 8, excludedFromLiveCapacity: true };
-  const base: NodeJS.ProcessEnv = { ...process.env, INTERNAL_TOKEN: shared, STEP_MS: "8", KILL_HOLD_MS: "250", MISSION_TTL_MS: "8000", MAX_ACTIVE_MISSIONS: "8", KERNEL_DB_PATH: resolve(temp, "kernel.sqlite"), STATIC_DIR: staticDir };
+  const base: NodeJS.ProcessEnv = { ...process.env, INTERNAL_TOKEN: shared, STEP_MS: "8", KILL_HOLD_MS: "250", MISSION_TTL_MS: "8000", MAX_ACTIVE_MISSIONS: "8", CLIENT_IP_HEADER: "x-real-ip", KERNEL_DB_PATH: resolve(temp, "kernel.sqlite"), STATIC_DIR: staticDir };
   delete base.VERIFIER_SIGNING_KEY;
   for (const [i, role] of ["agent", "kernel", "target", "verifier", "recovery"].entries()) {
-    const child = spawn(process.execPath, ["--import", "tsx", "service.ts"], {
+    const child = spawn(process.execPath, entry, {
       cwd: here, env: { ...base, SERVICE_ROLE: role, PORT: String(4101 + i), ...(role === "verifier" ? { VERIFIER_SIGNING_KEY: signingKey } : {}) }, stdio: ["ignore", "pipe", "pipe"],
     });
     children.push(child);
@@ -104,6 +104,9 @@ after(async () => {
   await writeFile(resolve(here, "logs/services.log"), log);
   await writeFile(resolve(here, "logs/evidence.json"), JSON.stringify(evidence, null, 2));
 });
+
+// TEST_BUNDLE=1 runs the exact files the production image runs.
+const entry = process.env.TEST_BUNDLE ? ["dist/service.mjs"] : ["--import", "tsx", "service.ts"];
 
 describe("five genuine Node services", { concurrency: false }, () => {
   it("has five distinct parent PIDs, authenticated private health, static gateway and key separation", async () => {
@@ -131,7 +134,7 @@ describe("five genuine Node services", { concurrency: false }, () => {
   it("fails verifier startup when its signing key is absent", async () => {
     const env: NodeJS.ProcessEnv = { ...process.env, SERVICE_ROLE: "verifier", INTERNAL_TOKEN: shared, PORT: "4199" };
     delete env.VERIFIER_SIGNING_KEY;
-    const child = spawn(process.execPath, ["--import", "tsx", "service.ts"], { cwd: here, env, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.execPath, entry, { cwd: here, env, stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     child.stderr.on("data", (b) => output += b);
     const code = await new Promise((r) => child.once("exit", r));
@@ -293,6 +296,13 @@ describe("five genuine Node services", { concurrency: false }, () => {
     await request(`/api/missions/${token}`, undefined, 404);
     assert.equal(db.prepare("SELECT id FROM missions WHERE seed=123456").get(), undefined);
     evidence.explicitClose = { tokenInvalidated: true, workerGone: true, sqliteRowRemoved: true };
+  });
+
+  it("limits mission creation per visitor behind the proxy, not for everyone at once", async () => {
+    const create = (ip: string) => fetch(publicURL + "/api/missions", { method: "POST", headers: { "content-type": "application/json", "x-real-ip": ip }, body: '{"seed":-1}' }).then((r) => r.status);
+    for (let n = 0; n < 40; n++) assert.equal(await create("203.0.113.5"), 400);
+    assert.equal(await create("203.0.113.5"), 429);
+    assert.equal(await create("203.0.113.6"), 400);
   });
 
   it("enforces max active missions, mission request rate limits, and TTL cleans SQLite + child processes", async () => {

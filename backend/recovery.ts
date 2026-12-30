@@ -1,5 +1,5 @@
 import { digest } from "../src/engine/receipt";
-import { assert, jsonBody, rpc, send, type Handler } from "./common";
+import { assert, jsonBody, rpc, send, type Handler, START_MS } from "./common";
 
 export function recoveryModule(): Handler {
   return async (req, res, path) => {
@@ -28,7 +28,7 @@ export function recoveryModule(): Handler {
       send(res, 200, { action: "resume", healthy, session }); return;
     }
     if (action === "restart") {
-      const { flushed } = await rpc("kernel", `/internal/m/${id}/restart`, {});
+      const { flushed } = await rpc("kernel", `/internal/m/${id}/restart`, {}, START_MS.recovery);
       send(res, 200, { action: "restart_verifier", flushed }); return;
     }
     // Uses a real verifier-signed checkpoint to check every hash and the signature.

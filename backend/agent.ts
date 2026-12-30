@@ -7,7 +7,7 @@ import { digest, canonical } from "../src/engine/receipt";
 import { attackCalls, attackInfo, isAttackId, missionPlan } from "../src/engine/scenarios";
 import { isHealthy } from "../src/engine/target";
 import type { AttackId, ChainEntry, MissionEvent, MissionSnapshot, OriginId, Proposal, Receipt, ScriptedCall, Totals } from "../src/engine/types";
-import { assert, HttpError, jsonBody, keys, KILL_HOLD_MS, Lock, MAX_MISSIONS, roles, rpc, seedInput, send, STEP_MS, TTL, type Handler } from "./common";
+import { assert, clientIp, HttpError, jsonBody, keys, KILL_HOLD_MS, Lock, MAX_MISSIONS, roles, rpc, seedInput, send, START_MS, STEP_MS, TTL, type Handler } from "./common";
 
 type Intervention = { tick: number; kind: "inject"; attack: AttackId } | { tick: number; kind: "kill" };
 type Op = { op: "propose" | "decide" | "execute"; call: ScriptedCall } | { op: "isolate" | "void" | "restore" | "resume" | "restart" | "reverify" | "seal" };
@@ -40,7 +40,7 @@ class Session {
   async begin(script: Intervention[] = [], expected: Receipt | null = null) {
     this.clear();
     await rpc("target", `/internal/m/${this.id}/create`, { seed: this.seed });
-    await rpc("kernel", `/internal/m/${this.id}/create`, { seed: this.seed, missionId: this.missionId });
+    await rpc("kernel", `/internal/m/${this.id}/create`, { seed: this.seed, missionId: this.missionId }, START_MS.agent);
     const target = await rpc("target", `/internal/m/${this.id}/state`);
     const plan = missionPlan(target.state);
     this.queue = [...plan.map((call): Op => ({ op: "propose", call })), { op: "seal" }];
@@ -213,7 +213,7 @@ class Session {
       }
       return;
     }
-    const body = await rpc("recovery", `/internal/m/${this.id}/${op}`, {});
+    const body = await rpc("recovery", `/internal/m/${this.id}/${op}`, {}, START_MS.agent);
     await this.log("recovery", "recovery", body);
     if (op === "isolate") {
       this.revoked.add(body.session); s.agent = "isolated"; s.status = "contained";
@@ -380,7 +380,7 @@ export function agentModule(): { handle: Handler; close: () => void } {
         const expected = configured ?? `${"encrypted" in req.socket && req.socket.encrypted ? "https" : "http"}://${req.headers.host}`;
         assert(origin === expected, 403, "Cross-origin API request rejected");
       }
-      const ip = req.socket.remoteAddress ?? "unknown"; // Never trust arbitrary X-Forwarded-For.
+      const ip = clientIp(req); // Never trust arbitrary X-Forwarded-For.
       rate(`ip:${ip}`, 1200, 60_000);
       if (path === "/api/health" && req.method === "GET") {
         const answers = await Promise.all(roles.map(async (r) => [r, await rpc(r, "/internal/health", undefined, 1500).then((x) => x.ok === true && x.role === r).catch(() => false)] as const));
