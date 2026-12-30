@@ -2,6 +2,10 @@
 
 **The kill switch that proves why it fired.**
 
+**Live demo:** https://agent-production-30ef46f6.up.railway.app/mission/ (five Railway services, no key or sign-up)
+
+![Mission room, live on Railway](screenshots/mission-live-desktop.png)
+
 This version runs the five responsibilities in separate Node.js services, suitable
 for five Railway services in one project. The public `agent` service also serves
 the exported Next.js UI, so no sixth service or database service is needed.
@@ -121,9 +125,9 @@ attacks, rejects tampering, compares replay, checks two visitors, and captures
 desktop/phone-width screenshots. Chromium is required for that optional local
 test command; it is not required to run the demo.
 
-See **`verification/`** for this package's saved results and **`screenshots/`**
-for local-live browser captures. These are synthetic local-service results,
-not Railway deployment evidence or the blueprint's 60-scenario benchmark.
+**`verification/railway-browser-results.json`** and **`screenshots/`** come from the
+live Railway deployment on 30 December 2026. The other files in `verification/` are
+local results. None of this is the planned 60-scenario benchmark, which has not run.
 
 ## Source map
 
