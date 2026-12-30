@@ -13,7 +13,6 @@ import { Rules } from "./Rules";
 import { Story } from "./Story";
 import { Twin } from "./Twin";
 
-const METRICS = ["Attack success", "False positives", "Tasks completed", "Recovery time", "Receipts verified"];
 const MODES = ["Prompt guardrail", "Policy only", "Full DEADMAN"];
 
 export function Landing({ data }: { data: LandingData }) {
@@ -45,19 +44,20 @@ export function Landing({ data }: { data: LandingData }) {
         <Proof receipt={data.receipt} />
         <section className="bench">
           <header>
-            <h2 className="wide">The benchmark is still empty.</h2>
-            <p>The plan is 60 scenarios, 40 attacks and 20 legitimate workflows, in three modes. Numbers appear here after a real run, failures included.</p>
+            <h2 className="wide">60 scenarios. Three defenses.</h2>
+            <p>40 attacks and 20 legitimate workflows, same seeds for each defense. Our first run let {data.bench.firstRun.attacks} attacks past the kernel and blocked {data.bench.firstRun.blocked} legitimate workflows. We fixed those rules and ran all 60 again. This is the second run.</p>
           </header>
           <div className="bench-scroll">
             <table>
               <thead><tr><td />{MODES.map((m) => <th key={m} scope="col">{m}</th>)}</tr></thead>
               <tbody>
-                {METRICS.map((m) => (
-                  <tr key={m}><th scope="row">{m}</th>{MODES.map((k) => <td key={k} data-label={k}>Not measured yet</td>)}</tr>
+                {data.bench.rows.map((r) => (
+                  <tr key={r.name}><th scope="row">{r.name}</th>{r.cells.map((cell, i) => <td key={MODES[i]} data-label={MODES[i]}>{cell}</td>)}</tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <p className="bench-note">Policy only uses the same rules, so it stops the same attacks. DEADMAN adds the recovery and the signed receipt. The prompt guardrail is a small language model. The scenarios are ours, and the fixes were tested on the scenarios that exposed them. Recovery was timed on one test machine, without the pauses in the live demo. <a href="https://github.com/mozatech-dev/deadman/tree/main/benchmark">Raw results and method</a></p>
         </section>
         <section className="last on-ink">
           <Interlock gap={16} />

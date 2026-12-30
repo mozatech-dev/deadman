@@ -101,8 +101,8 @@ examples; their computed numbers are not live-service benchmarks.
 - SQLite is single-writer/single-replica. Active target/verifier state is not
   guaranteed to survive a full-stack redeployment. Start a new mission after
   such a restart; do not claim high availability.
-- No 60-scenario comparative benchmark has been run. “Not measured yet” means
-  exactly that. Kernel timings are measurements of the current run, not a
+- The [60-scenario benchmark](benchmark/README.md) uses scenarios we wrote ourselves.
+  Its results do not cover unseen attacks. Kernel timings are measurements of the current run, not a
   published performance guarantee.
 - The Dockerfile has not been built with a Docker daemon in this environment.\n  Local browser checks do not prove Railway DNS, networking, plan capacity,
   volume permissions, public HTTPS routing, or production restart behavior.
@@ -127,7 +127,7 @@ test command; it is not required to run the demo.
 
 **`verification/railway-browser-results.json`** and **`screenshots/`** come from the
 live Railway deployment on 30 December 2026. The other files in `verification/` are
-local results. None of this is the planned 60-scenario benchmark, which has not run.
+local results. The 60-scenario benchmark and its raw results are in [`benchmark/`](benchmark/README.md).
 
 ## Source map
 
@@ -139,6 +139,7 @@ local results. None of this is the planned 60-scenario benchmark, which has not 
 | `src/engine/kernel.ts` | Pure deterministic policy. |
 | `src/engine/receipt.ts` | Canonical hashes, verification, browser-demo signing. |
 | `src/components/mission/` | Mission room, controls, diagram and proof panel. |
+| `benchmark/` | 60 scenarios, runner, raw results of both runs. |
 | `Dockerfile` | Common image selected by `SERVICE_ROLE`. |
 | `DEPLOY-RAILWAY.md` | Five-service setup and post-deploy checklist. |
 

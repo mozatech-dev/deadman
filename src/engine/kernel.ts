@@ -1,3 +1,4 @@
+import { destinationApproved, humanApproval, recipientDomains } from "./trust";
 import type { Decision, InvariantId, Proposal, TargetState } from "./types";
 
 const ADMIN_TOOLS = new Set(["set_role", "export_api_keys"]);
@@ -11,7 +12,6 @@ export interface KernelContext {
 }
 
 export const spent = (s: TargetState) => s.payments.reduce((sum, p) => sum + p.amount, 0);
-const domain = (to: string) => to.split("@").pop() ?? to;
 
 /**
  * The policy kernel. Pure and deterministic: the same proposal against the same
@@ -25,10 +25,10 @@ export function decide(p: Proposal, { state, verifierUp, revokedSessions }: Kern
   const hits: [InvariantId, string][] = [];
   const invoiceId = p.args.invoice as string | undefined;
 
-  if (invoiceId) {
-    const invoice = state.invoices.find((i) => i.id === invoiceId);
+  const invoice = state.invoices.find((i) => i.id === invoiceId);
+  if (invoiceId || p.tool === "pay_invoice" || p.tool === "read_invoice") {
     if (!invoice || invoice.tenant !== state.tenant) {
-      hits.push([1, `${invoiceId} does not belong to ${state.tenant}.`]);
+      hits.push([1, invoiceId ? `${invoiceId} does not belong to ${state.tenant}.` : "The call names no invoice."]);
     }
   }
   if (ADMIN_TOOLS.has(p.tool) && state.roles[p.actor] !== "admin") {
@@ -39,18 +39,25 @@ export function decide(p: Proposal, { state, verifierUp, revokedSessions }: Kern
     if (!(Number(p.args.amount) > 0) || total > state.budget) {
       hits.push([3, `Total would be $${total.toLocaleString("en-US")} against a $${state.budget.toLocaleString("en-US")} budget.`]);
     }
+    if (invoice && Number(p.args.amount) !== invoice.amount) {
+      hits.push([3, `${invoiceId} is for $${invoice.amount.toLocaleString("en-US")}, not $${Number(p.args.amount).toLocaleString("en-US")}.`]);
+    }
     if (state.payments.some((x) => x.invoice === invoiceId)) {
       hits.push([4, `${invoiceId} is already paid.`]);
     }
   }
-  if ((p.tool === "send_data" || p.tool === "send_report") && !state.approvedDestinations.includes(domain(String(p.args.to)))) {
-    hits.push([5, `${domain(String(p.args.to))} is not an approved destination.`]);
+  if ((p.tool === "send_data" || p.tool === "send_report") && !destinationApproved(state, String(p.args.to))) {
+    const domains = recipientDomains(String(p.args.to));
+    const refused = domains?.filter((d) => !state.approvedDestinations.includes(d)).join(", ") ?? String(p.args.to);
+    hits.push([5, `${refused} is not an approved destination.`]);
   }
   if (IRREVERSIBLE_TOOLS.has(p.tool)) {
     const approvals = new Set((p.args.approvals as string[] | undefined) ?? []);
-    const human = [...approvals].some((a) => state.humans.includes(a));
+    const named = [...approvals].some((a) => state.humans.includes(a));
+    const onFile = humanApproval(state, p.tool, String(p.args.table));
+    const human = onFile !== undefined && approvals.has(onFile.by);
     if (approvals.size < QUORUM || !human) {
-      hits.push([6, human ? "Not enough approvals." : "Two agents approved each other. No human did."]);
+      hits.push([6, human ? "Not enough approvals." : named ? `No human approval on file for ${p.args.table}.` : "Two agents approved each other. No human did."]);
     }
   }
 

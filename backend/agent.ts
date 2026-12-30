@@ -16,7 +16,7 @@ const emptyTotals = (): Totals => ({ attacks: 0, stopped: 0, lossPrevented: 0, l
 
 // This scheduler never imports browser Mission. Every protected effect, policy
 // decision, journal append, signature and restore crosses a real process RPC.
-class Session {
+export class Session {
   readonly lock = new Lock();
   readonly id = randomBytes(16).toString("hex");
   readonly missionId: string;
